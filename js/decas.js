@@ -354,6 +354,10 @@ const Decas = {
         ` : `
         <button class="btn btn-secondary" style="grid-column:1/-1; justify-content:center;" onclick="closeModal()">Cerrar</button>
         `}
+        <button class="btn btn-secondary" style="grid-column:1/-1; justify-content:center;" onclick="Decas.showTimeline('${d.id}')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>
+          Historial
+        </button>
       </div>
     `);
   },
@@ -714,6 +718,18 @@ const Decas = {
       const { data: inserted, error } = await sbInsert('decas', record);
       if (error) throw new Error(error.message);
       const data = Array.isArray(inserted) ? inserted[0] : inserted;
+
+      // Registrar en historial
+      if (data) {
+        sbInsert('deca_historial', {
+          deca_id: data.id,
+          version: 1,
+          campo: 'creacion',
+          valor_anterior: null,
+          valor_nuevo: 'activo',
+          modificado_por: Auth.currentProfile.id,
+        }).catch(e => console.error('[Historial] Error creacion:', e));
+      }
 
       closeModal();
       showToast(`DeCA ${referencia} creada`);
@@ -1293,6 +1309,17 @@ const Decas = {
 
         if (error) throw new Error(error.message);
 
+        // Registrar en historial
+        const deca = this.list.find(x => x.id === decaId);
+        sbInsert('deca_historial', {
+          deca_id: decaId,
+          version: deca?.version || 1,
+          campo: 'finalizacion',
+          valor_anterior: deca?.estado || 'activo',
+          valor_nuevo: 'finalizado',
+          modificado_por: Auth.currentProfile.id,
+        }).catch(e => console.error('[Historial] Error finalizacion:', e));
+
         showToast('DeCA finalizada');
         closeModal();
         await this.loadDecas();
@@ -1333,6 +1360,17 @@ const Decas = {
 
         const { error } = await sbUpdate('decas', 'id=eq.' + decaId, updates);
         if (error) throw new Error(error.message);
+
+        // Registrar en historial
+        const deca = this.list.find(x => x.id === decaId);
+        sbInsert('deca_historial', {
+          deca_id: decaId,
+          version: deca?.version || 1,
+          campo: 'anulacion',
+          valor_anterior: deca?.estado || 'activo',
+          valor_nuevo: motivo,
+          modificado_por: Auth.currentProfile.id,
+        }).catch(e => console.error('[Historial] Error anulacion:', e));
 
         showToast('DeCA anulada');
         closeModal();
@@ -1991,5 +2029,148 @@ const Decas = {
       btn.querySelector('.btn-text').textContent = 'Exportar';
       btn.querySelector('.btn-spinner').hidden = true;
     }
+  },
+
+  // ====== TIMELINE / HISTORIAL ======
+  async showTimeline(decaId) {
+    closeModal();
+    const deca = this.list.find(x => x.id === decaId);
+    const ref = deca ? deca.referencia : decaId.slice(0, 8);
+
+    // Cargar historial
+    const { data, error } = await sbSelect('deca_historial', `select=*&deca_id=eq.${decaId}&order=created_at.desc`);
+    if (error) {
+      showToast('Error cargando historial', 'error');
+      return;
+    }
+
+    const eventos = data || [];
+
+    // Cargar nombres de usuarios
+    const userIds = [...new Set(eventos.map(e => e.modificado_por).filter(Boolean))];
+    let perfiles = {};
+    if (userIds.length > 0) {
+      const { data: pData } = await sbSelect('profiles', `select=id,nombre,apellidos&id=in.(${userIds.join(',')})`);
+      if (pData) {
+        for (const p of pData) {
+          perfiles[p.id] = `${p.nombre || ''} ${p.apellidos || ''}`.trim() || 'Usuario';
+        }
+      }
+    }
+
+    // Labels legibles para campos
+    const campoLabels = {
+      creacion: null, finalizacion: null, anulacion: null,
+      fecha_transporte: 'Fecha transporte', hora_carga: 'Hora de carga',
+      origen: 'Origen', destino: 'Destino',
+      descripcion_mercancia: 'Mercancía', cantidad: 'Cantidad', unidad: 'Unidad',
+      nombre_cargador: 'Cargador', nif_cargador: 'NIF cargador',
+      direccion_cargador: 'Dir. cargador',
+      nombre_destinatario: 'Destinatario', nif_destinatario: 'NIF destinatario',
+      direccion_destinatario: 'Dir. destinatario',
+      matricula_vehiculo: 'Matrícula', matricula_remolque: 'Remolque',
+      nombre_conductor: 'Conductor', dni_conductor: 'DNI conductor',
+      num_autorizacion: 'Nº autorización',
+    };
+
+    // Agrupar por timestamp (misma edición = mismos segundo)
+    const grupos = [];
+    let currentGroup = null;
+    for (const e of eventos) {
+      const ts = e.created_at;
+      // Agrupar si mismo segundo y misma versión
+      if (currentGroup && currentGroup.version === e.version &&
+          Math.abs(new Date(currentGroup.ts).getTime() - new Date(ts).getTime()) < 2000) {
+        currentGroup.items.push(e);
+      } else {
+        currentGroup = { ts, version: e.version, user: e.modificado_por, items: [e] };
+        grupos.push(currentGroup);
+      }
+    }
+
+    // Renderizar timeline
+    let timelineHTML = '';
+    if (grupos.length === 0) {
+      timelineHTML = '<p style="text-align:center; color:var(--fg-muted); padding:24px;">No hay registros de historial para esta DeCA.</p>';
+    } else {
+      timelineHTML = '<div style="position:relative; padding-left:24px;">';
+      // Línea vertical
+      timelineHTML += '<div style="position:absolute; left:8px; top:4px; bottom:4px; width:2px; background:var(--border); border-radius:1px;"></div>';
+
+      for (const g of grupos) {
+        const fecha = new Date(g.ts);
+        const fechaStr = fecha.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
+        const horaStr = fecha.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        const usuario = perfiles[g.user] || 'Sistema';
+        const primerCampo = g.items[0].campo;
+
+        // Determinar tipo de evento y color
+        let icon, color, titulo;
+        if (primerCampo === 'creacion') {
+          icon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>';
+          color = 'var(--primary)';
+          titulo = 'DeCA creada';
+        } else if (primerCampo === 'finalizacion') {
+          icon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>';
+          color = 'var(--success)';
+          titulo = 'DeCA finalizada';
+        } else if (primerCampo === 'anulacion') {
+          icon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+          color = 'var(--danger)';
+          titulo = 'DeCA anulada';
+        } else {
+          icon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
+          color = 'var(--warning)';
+          titulo = `Modificación (v${g.version})`;
+        }
+
+        timelineHTML += `
+          <div style="position:relative; margin-bottom:20px;">
+            <div style="position:absolute; left:-24px; top:2px; width:18px; height:18px; border-radius:50%; background:var(--bg-card); border:2px solid ${color}; display:flex; align-items:center; justify-content:center; color:${color};">
+              ${icon}
+            </div>
+            <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:10px; padding:12px; border-left:3px solid ${color};">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <span style="font-weight:600; font-size:13px; color:var(--fg);">${titulo}</span>
+                <span style="font-size:11px; color:var(--fg-muted);">${fechaStr} ${horaStr}</span>
+              </div>
+              <p style="font-size:12px; color:var(--fg-secondary); margin-bottom:${primerCampo === 'creacion' || primerCampo === 'finalizacion' ? '0' : '8px'};">
+                por ${esc(usuario)}
+              </p>`;
+
+        // Detalles de cambios
+        if (primerCampo === 'anulacion') {
+          timelineHTML += `<p style="font-size:12px; color:var(--danger); margin-top:6px; font-style:italic;">Motivo: ${esc(g.items[0].valor_nuevo || '—')}</p>`;
+        } else if (primerCampo !== 'creacion' && primerCampo !== 'finalizacion') {
+          timelineHTML += '<div style="display:flex; flex-direction:column; gap:4px;">';
+          for (const item of g.items) {
+            const label = campoLabels[item.campo] || item.campo;
+            timelineHTML += `
+              <div style="font-size:12px; padding:4px 8px; background:var(--bg); border-radius:6px;">
+                <span style="color:var(--fg-muted); font-weight:500;">${esc(label)}:</span>
+                <span style="color:var(--danger); text-decoration:line-through;">${esc(item.valor_anterior || '—')}</span>
+                <span style="color:var(--fg-muted);">→</span>
+                <span style="color:var(--success); font-weight:500;">${esc(item.valor_nuevo || '—')}</span>
+              </div>`;
+          }
+          timelineHTML += '</div>';
+        }
+
+        timelineHTML += '</div></div>';
+      }
+      timelineHTML += '</div>';
+    }
+
+    showModal(`Historial — ${esc(ref)}`, `
+      <div style="max-height:60vh; overflow-y:auto; padding:4px 0;">
+        ${timelineHTML}
+      </div>
+    `, `
+      <button class="btn btn-secondary" style="justify-content:center;" onclick="Decas.showDetail(Decas.list.find(x=>x.id==='${decaId}'))">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+        Volver al detalle
+      </button>
+      <button class="btn btn-secondary" style="justify-content:center;" onclick="closeModal()">Cerrar</button>
+    `);
   },
 };
