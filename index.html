@@ -19,9 +19,38 @@
     <div class="login-container">
       <div class="login-card-wrap">
         <div class="login-logo">
-          <svg width="56" height="56" viewBox="0 0 56 56" fill="none">
-            <rect width="56" height="56" rx="14" fill="#2563eb"/>
-            <path d="M16 18h24v4H16zM16 26h24v4H16zM16 34h16v4H16zM38 30l6 8h-12z" fill="white"/>
+          <svg width="72" height="72" viewBox="0 0 72 72" fill="none">
+            <defs>
+              <linearGradient id="logoBg" x1="0" y1="0" x2="72" y2="72">
+                <stop offset="0%" stop-color="#1e40af"/>
+                <stop offset="50%" stop-color="#2563eb"/>
+                <stop offset="100%" stop-color="#1d4ed8"/>
+              </linearGradient>
+            </defs>
+            <!-- Fondo gradiente -->
+            <rect width="72" height="72" rx="18" fill="url(#logoBg)"/>
+            <!-- Documento trasero (profundidad) -->
+            <rect x="24" y="11" width="28" height="36" rx="3" fill="white" opacity="0.15" transform="rotate(5 38 29)"/>
+            <!-- Documento principal con esquina doblada -->
+            <path d="M18 14c0-2.2 1.8-4 4-4h16l14 14v30c0 2.2-1.8 4-4 4H22c-2.2 0-4-1.8-4-4V14z" fill="white" opacity="0.95"/>
+            <path d="M38 10v10c0 1.1.9 2 2 2h12z" fill="#dbeafe"/>
+            <!-- Ruta: origen → destino -->
+            <circle cx="25" cy="28" r="2.5" fill="#2563eb"/>
+            <line x1="28.5" y1="28" x2="38" y2="28" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="2.5 2"/>
+            <circle cx="41" cy="28" r="2.5" fill="#059669"/>
+            <!-- Líneas de contenido -->
+            <rect x="23" y="34" width="20" height="1.5" rx=".75" fill="#94a3b8" opacity="0.5"/>
+            <rect x="23" y="38" width="15" height="1.5" rx=".75" fill="#94a3b8" opacity="0.5"/>
+            <rect x="23" y="42" width="17" height="1.5" rx=".75" fill="#94a3b8" opacity="0.5"/>
+            <!-- Mini QR (rasgo clave de la app) -->
+            <rect x="23" y="47" width="3.5" height="3.5" rx=".5" fill="#1e40af" opacity="0.22"/>
+            <rect x="27.5" y="47" width="3.5" height="3.5" rx=".5" fill="#1e40af" opacity="0.14"/>
+            <rect x="23" y="51.5" width="3.5" height="3.5" rx=".5" fill="#1e40af" opacity="0.14"/>
+            <rect x="27.5" y="51.5" width="3.5" height="3.5" rx=".5" fill="#1e40af" opacity="0.22"/>
+            <!-- Badge de verificación -->
+            <circle cx="51" cy="48" r="11.5" fill="white"/>
+            <circle cx="51" cy="48" r="10" fill="#059669"/>
+            <path d="M45.5 48l3.5 3.5 7-7" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
           <h1>DeCA Manager</h1>
           <p class="login-subtitle">Gestión digital de documentos DeCA</p>
