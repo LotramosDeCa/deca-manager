@@ -405,7 +405,10 @@ body {
   top: 0;
   z-index: 100;
   min-height: var(--header-height);
-  background: var(--header-bg);
+  background: rgba(17,24,39,.78);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  border-bottom: 1px solid rgba(255,255,255,.06);
   color: var(--header-fg);
   display: flex;
   align-items: center;
@@ -536,6 +539,7 @@ body {
   padding-bottom: var(--safe-bottom);
   background: var(--nav-bg);
   border-top: 1px solid var(--nav-border);
+  box-shadow: 0 -4px 20px rgba(0,0,0,.06);
   display: flex;
   align-items: center;
   justify-content: space-around;
@@ -565,13 +569,14 @@ body {
 .nav-item.active::before {
   content: '';
   position: absolute;
-  top: -1px;
+  top: 50%;
   left: 50%;
-  transform: translateX(-50%);
-  width: 24px;
-  height: 3px;
-  background: var(--nav-active);
-  border-radius: 0 0 3px 3px;
+  transform: translate(-50%, -50%);
+  width: 40px;
+  height: 32px;
+  background: var(--primary-soft);
+  border-radius: 10px;
+  z-index: -1;
 }
 .nav-item svg {
   width: 22px;
@@ -585,15 +590,19 @@ body {
   margin-bottom: 24px;
 }
 .greeting h3 {
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--fg);
+  letter-spacing: -0.025em;
+  background: linear-gradient(135deg, var(--fg) 0%, var(--fg-secondary) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 .greeting p {
   font-size: 13px;
   color: var(--fg-muted);
   margin-top: 4px;
+  letter-spacing: 0.01em;
 }
 
 .stats-grid {
@@ -638,17 +647,19 @@ body {
 .stat-icon.red { background: var(--danger-soft); color: var(--danger); }
 .stat-value {
   font-family: var(--font-mono);
-  font-size: 28px;
+  font-size: 30px;
   font-weight: 700;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
   color: var(--fg);
 }
 .stat-label {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--fg-muted);
-  font-weight: 500;
+  font-weight: 600;
   text-transform: uppercase;
+  letter-spacing: 0.06em;
   letter-spacing: 0.04em;
 }
 
@@ -1153,20 +1164,30 @@ body {
   bottom: calc(var(--nav-height) + var(--safe-bottom) + 16px);
   left: 50%;
   transform: translateX(-50%);
-  background: var(--fg);
-  color: var(--bg);
-  padding: 12px 20px;
-  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--fg);
+  padding: 14px 20px;
+  border-radius: var(--radius);
   font-size: 14px;
   font-weight: 500;
   font-family: var(--font-body);
-  box-shadow: var(--shadow-lg);
+  box-shadow: 0 4px 24px rgba(0,0,0,.12), 0 1px 4px rgba(0,0,0,.06);
+  border: 1px solid var(--border);
   z-index: 1000;
-  animation: fadeInUp 0.3s ease-out;
+  animation: fadeInUp 0.3s cubic-bezier(.32,.72,0,1);
   white-space: nowrap;
+  max-width: calc(100vw - 32px);
 }
-.toast.toast-success { background: var(--success); color: #fff; }
-.toast.toast-error { background: var(--danger); color: #fff; }
+.toast.toast-success {
+  background: var(--bg-card);
+  color: var(--fg);
+  border-left: 3px solid var(--success);
+}
+.toast.toast-error {
+  background: var(--bg-card);
+  color: var(--fg);
+  border-left: 3px solid var(--danger);
+}
 @keyframes fadeInUp {
   from { opacity: 0; transform: translate(-50%, 10px); }
   to { opacity: 1; transform: translate(-50%, 0); }
@@ -1175,16 +1196,43 @@ body {
 /* ====== EMPTY STATE ====== */
 .empty-state {
   text-align: center;
-  padding: 48px 24px;
+  padding: 56px 24px;
   color: var(--fg-muted);
+  position: relative;
+}
+.empty-state::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -60%);
+  width: 120px;
+  height: 120px;
+  background: var(--primary-soft);
+  border-radius: 50%;
+  opacity: 0.5;
+  animation: emptyPulse 3s ease-in-out infinite;
+}
+@keyframes emptyPulse {
+  0%, 100% { transform: translate(-50%, -60%) scale(1); opacity: 0.5; }
+  50% { transform: translate(-50%, -60%) scale(1.08); opacity: 0.35; }
 }
 .empty-state svg {
   margin-bottom: 12px;
-  opacity: 0.5;
+  opacity: 0.6;
+  position: relative;
+  width: 56px;
+  height: 56px;
 }
 .empty-state p {
   font-size: 14px;
   margin-top: 4px;
+  position: relative;
+}
+.empty-state p:first-of-type {
+  font-weight: 500;
+  color: var(--fg-secondary);
+  font-size: 15px;
 }
 
 /* ====== SKELETON LOADING ====== */
