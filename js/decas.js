@@ -2144,6 +2144,8 @@ const Decas = {
         } else if (primerCampo !== 'creacion' && primerCampo !== 'finalizacion') {
           timelineHTML += '<div style="display:flex; flex-direction:column; gap:4px;">';
           for (const item of g.items) {
+            // Ocultar campos _id (UUIDs internos sin valor para el usuario)
+            if (item.campo.endsWith('_id')) continue;
             const label = campoLabels[item.campo] || item.campo;
             timelineHTML += `
               <div style="font-size:12px; padding:4px 8px; background:var(--bg); border-radius:6px;">
