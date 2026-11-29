@@ -6,6 +6,8 @@ const Decas = {
   list: [],
   vehiculosActivos: [],
   remolquesActivos: [],
+  _page: 1,
+  _perPage: 10,
 
   // Datos de empresa (fijos para Lotramos)
   EMPRESA: {
@@ -66,6 +68,7 @@ const Decas = {
 
     document.getElementById('deca-search').addEventListener('input', (e) => {
       this._searchQuery = e.target.value.trim().toLowerCase();
+      this._page = 1;
       this.renderList();
     });
 
@@ -78,6 +81,7 @@ const Decas = {
       this._fechaDesde = fechaDesde.value || '';
       this._fechaHasta = fechaHasta.value || '';
       clearDates.style.display = (this._fechaDesde || this._fechaHasta) ? 'block' : 'none';
+      this._page = 1;
       this.renderList();
     };
     fechaDesde.addEventListener('change', onDateChange);
@@ -97,6 +101,7 @@ const Decas = {
         document.querySelectorAll('.filter-chips .chip').forEach(c => c.classList.remove('active'));
         chip.classList.add('active');
         this._estadoFilter = chip.dataset.estado;
+        this._page = 1;
         this.renderList();
       });
     });
@@ -177,10 +182,21 @@ const Decas = {
           <p>${(this._searchQuery || this._fechaDesde || this._fechaHasta || (this._estadoFilter && this._estadoFilter !== 'todos')) ? 'No se encontraron resultados' : 'No hay DeCA creadas'}</p>
         </div>
       `;
+      // Limpiar paginador si existe
+      const pager = document.getElementById('deca-pager');
+      if (pager) pager.innerHTML = '';
       return;
     }
 
-    container.innerHTML = items.map(d => {
+    // Paginación
+    const totalItems = items.length;
+    const totalPages = Math.ceil(totalItems / this._perPage);
+    if (this._page > totalPages) this._page = totalPages;
+    if (this._page < 1) this._page = 1;
+    const start = (this._page - 1) * this._perPage;
+    const pageItems = items.slice(start, start + this._perPage);
+
+    container.innerHTML = pageItems.map(d => {
       const estadoClass = {
         activo: 'badge-info',
         finalizado: 'badge-success',
@@ -215,6 +231,77 @@ const Decas = {
       card.addEventListener('click', () => {
         const d = this.list.find(x => x.id === card.dataset.id);
         if (d) this.showDetail(d);
+      });
+    });
+
+    // Paginador
+    this._renderPager(totalItems, totalPages);
+  },
+
+  _renderPager(totalItems, totalPages) {
+    let pager = document.getElementById('deca-pager');
+    if (!pager) {
+      // Crear contenedor del paginador después de la lista
+      const list = document.getElementById('deca-list');
+      if (!list) return;
+      pager = document.createElement('div');
+      pager.id = 'deca-pager';
+      list.parentNode.insertBefore(pager, list.nextSibling);
+    }
+
+    if (totalPages <= 1) {
+      pager.innerHTML = `<div style="text-align:center; padding:8px; font-size:12px; color:var(--fg-muted);">${totalItems} DeCA${totalItems !== 1 ? 's' : ''}</div>`;
+      return;
+    }
+
+    // Generar botones de página
+    let pages = [];
+    const current = this._page;
+
+    // Siempre mostrar primera
+    pages.push(1);
+
+    // Rango alrededor de la página actual
+    let rangeStart = Math.max(2, current - 1);
+    let rangeEnd = Math.min(totalPages - 1, current + 1);
+
+    if (rangeStart > 2) pages.push('...');
+    for (let i = rangeStart; i <= rangeEnd; i++) pages.push(i);
+    if (rangeEnd < totalPages - 1) pages.push('...');
+
+    // Siempre mostrar última
+    if (totalPages > 1) pages.push(totalPages);
+
+    const btns = pages.map(p => {
+      if (p === '...') return '<span style="padding:0 4px; color:var(--fg-muted);">…</span>';
+      const isActive = p === current;
+      return `<button class="pager-btn${isActive ? ' pager-active' : ''}" data-page="${p}">${p}</button>`;
+    }).join('');
+
+    pager.innerHTML = `
+      <div style="display:flex; align-items:center; justify-content:center; gap:4px; padding:12px 0; flex-wrap:wrap;">
+        <button class="pager-btn" data-page="prev" ${current <= 1 ? 'disabled' : ''}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        ${btns}
+        <button class="pager-btn" data-page="next" ${current >= totalPages ? 'disabled' : ''}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      </div>
+      <div style="text-align:center; font-size:11px; color:var(--fg-muted); padding-bottom:4px;">
+        ${(this._page - 1) * this._perPage + 1}–${Math.min(this._page * this._perPage, totalItems)} de ${totalItems}
+      </div>
+    `;
+
+    pager.querySelectorAll('.pager-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.page;
+        if (val === 'prev') this._page = Math.max(1, this._page - 1);
+        else if (val === 'next') this._page = Math.min(totalPages, this._page + 1);
+        else this._page = parseInt(val);
+        this.renderList();
+        // Scroll arriba de la lista
+        document.getElementById('deca-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     });
   },
