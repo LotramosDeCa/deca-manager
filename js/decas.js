@@ -1414,6 +1414,16 @@ const Decas = {
 
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF('p', 'mm', 'a4');
+
+      // Metadatos del PDF (requisito Resolución BOE-A-2026-12784)
+      doc.setProperties({
+        title: 'DeCA ' + (d.referencia || ''),
+        subject: (d.origen || '') + ' → ' + (d.destino || ''),
+        author: 'Lotramos SL - DeCA Manager',
+        creator: 'DeCA Manager',
+        keywords: 'DeCA, transporte, Lotramos SL, ' + (d.referencia || ''),
+      });
+
       const pw = 210; // page width
       const m = 14;   // margin
       const cw = pw - m * 2; // content width
