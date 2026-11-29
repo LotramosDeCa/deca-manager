@@ -14,7 +14,13 @@ const App = {
 
     const hasSession = await Auth.init();
     if (hasSession) {
-      this.showApp();
+      // Si cerró el navegador y vuelve después de 30min → logout
+      if (this.checkInactivityExpired()) {
+        await Auth.logout();
+        showToast('Sesión cerrada por inactividad', 'info');
+      } else {
+        this.showApp();
+      }
     } else {
       this.showLogin();
     }
@@ -360,6 +366,12 @@ const App = {
         <div class="skeleton" style="height:60px; margin-bottom:8px; border-radius:10px;"></div>
         <div class="skeleton" style="height:60px; margin-bottom:8px; border-radius:10px;"></div>
       </div>
+      ${isAdmin ? `
+      <button class="btn btn-secondary" style="width:100%; margin-top:12px; justify-content:center;" onclick="App.showEstadisticas()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+        Ver estadísticas
+      </button>
+      ` : ''}
     `;
 
     // Cargar stats reales (con await para que navigate espere)
@@ -480,6 +492,207 @@ const App = {
         </div>
       `;
     }).join('');
+  },
+
+  // ====== ESTADÍSTICAS DETALLADAS ======
+  showEstadisticas() {
+    App.navigateDetail('Estadísticas', async (container) => {
+      container.innerHTML = '<div style="display:flex; justify-content:center; padding:40px;"><div class="spinner" style="width:32px; height:32px; border:3px solid var(--border); border-top-color:var(--primary); border-radius:50%; animation:spin 0.8s linear infinite;"></div></div>';
+
+      try {
+        const { data: allDecas } = await sbSelect('decas', 'select=id,estado,created_at,fecha_transporte,nombre_conductor,conductor_id,origen,destino,nombre_cargador&order=created_at.desc');
+        const decas = allDecas || [];
+        const total = decas.length;
+
+        // === 1. Distribución por estado ===
+        const estados = { activo: 0, modificado: 0, finalizado: 0, anulado: 0 };
+        decas.forEach(d => { if (estados[d.estado] !== undefined) estados[d.estado]++; });
+
+        const estadoColors = { activo: 'var(--primary)', modificado: '#d97706', finalizado: '#16a34a', anulado: '#dc2626' };
+        const estadoLabels = { activo: 'Activas', modificado: 'Modificadas', finalizado: 'Finalizadas', anulado: 'Anuladas' };
+
+        let estadoHTML = '<div style="display:flex; flex-direction:column; gap:8px;">';
+        for (const [key, count] of Object.entries(estados)) {
+          const pct = total > 0 ? (count / total * 100) : 0;
+          estadoHTML += `
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:3px;">
+                <span style="font-weight:500; color:var(--fg-secondary);">${estadoLabels[key]}</span>
+                <span style="color:var(--fg-muted);">${count} (${pct.toFixed(0)}%)</span>
+              </div>
+              <div style="height:8px; background:var(--bg); border-radius:4px; overflow:hidden;">
+                <div style="height:100%; width:${pct}%; background:${estadoColors[key]}; border-radius:4px; transition:width 0.5s;"></div>
+              </div>
+            </div>`;
+        }
+        estadoHTML += '</div>';
+
+        // === 2. DeCA por mes (últimos 6 meses) ===
+        const meses = {};
+        const now = new Date();
+        for (let i = 5; i >= 0; i--) {
+          const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+          const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+          meses[key] = 0;
+        }
+        decas.forEach(d => {
+          if (!d.created_at) return;
+          const dt = new Date(d.created_at);
+          const key = `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}`;
+          if (meses[key] !== undefined) meses[key]++;
+        });
+
+        const maxMes = Math.max(...Object.values(meses), 1);
+        const mesesLabels = { '01':'Ene','02':'Feb','03':'Mar','04':'Abr','05':'May','06':'Jun','07':'Jul','08':'Ago','09':'Sep','10':'Oct','11':'Nov','12':'Dic' };
+        let mesHTML = '<div style="display:flex; align-items:flex-end; gap:6px; height:120px; padding-top:8px;">';
+        for (const [key, count] of Object.entries(meses)) {
+          const pct = (count / maxMes * 100);
+          const mesLabel = mesesLabels[key.split('-')[1]] || key;
+          const isCurrentMonth = key === `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+          mesHTML += `
+            <div style="flex:1; display:flex; flex-direction:column; align-items:center; gap:4px;">
+              <span style="font-size:11px; font-weight:600; color:var(--fg-secondary);">${count}</span>
+              <div style="width:100%; height:${Math.max(pct, 4)}%; background:${isCurrentMonth ? 'var(--primary)' : 'var(--primary-soft)'}; border-radius:4px 4px 0 0; min-height:4px; transition:height 0.5s;"></div>
+              <span style="font-size:10px; color:var(--fg-muted); font-weight:${isCurrentMonth ? '700' : '500'};">${mesLabel}</span>
+            </div>`;
+        }
+        mesHTML += '</div>';
+
+        // === 3. Top conductores ===
+        const conductores = {};
+        decas.forEach(d => {
+          if (!d.nombre_conductor) return;
+          conductores[d.nombre_conductor] = (conductores[d.nombre_conductor] || 0) + 1;
+        });
+        const topConductores = Object.entries(conductores).sort((a, b) => b[1] - a[1]).slice(0, 5);
+        const maxCond = topConductores.length > 0 ? topConductores[0][1] : 1;
+
+        let condHTML = '';
+        if (topConductores.length === 0) {
+          condHTML = '<p style="font-size:13px; color:var(--fg-muted); text-align:center;">Sin datos</p>';
+        } else {
+          condHTML = '<div style="display:flex; flex-direction:column; gap:8px;">';
+          topConductores.forEach(([nombre, count], i) => {
+            const pct = (count / maxCond * 100);
+            condHTML += `
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:3px;">
+                  <span style="font-weight:500; color:var(--fg-secondary);">${i+1}. ${esc(nombre)}</span>
+                  <span style="color:var(--fg-muted);">${count} DeCA</span>
+                </div>
+                <div style="height:6px; background:var(--bg); border-radius:3px; overflow:hidden;">
+                  <div style="height:100%; width:${pct}%; background:var(--primary); border-radius:3px; opacity:${1 - i * 0.15};"></div>
+                </div>
+              </div>`;
+          });
+          condHTML += '</div>';
+        }
+
+        // === 4. Top rutas ===
+        const rutas = {};
+        decas.forEach(d => {
+          if (!d.origen || !d.destino) return;
+          const ruta = `${d.origen} → ${d.destino}`;
+          rutas[ruta] = (rutas[ruta] || 0) + 1;
+        });
+        const topRutas = Object.entries(rutas).sort((a, b) => b[1] - a[1]).slice(0, 5);
+        const maxRuta = topRutas.length > 0 ? topRutas[0][1] : 1;
+
+        let rutaHTML = '';
+        if (topRutas.length === 0) {
+          rutaHTML = '<p style="font-size:13px; color:var(--fg-muted); text-align:center;">Sin datos</p>';
+        } else {
+          rutaHTML = '<div style="display:flex; flex-direction:column; gap:8px;">';
+          topRutas.forEach(([ruta, count], i) => {
+            const pct = (count / maxRuta * 100);
+            rutaHTML += `
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:3px;">
+                  <span style="font-weight:500; color:var(--fg-secondary); flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${i+1}. ${esc(ruta)}</span>
+                  <span style="color:var(--fg-muted); flex-shrink:0; margin-left:8px;">${count}</span>
+                </div>
+                <div style="height:6px; background:var(--bg); border-radius:3px; overflow:hidden;">
+                  <div style="height:100%; width:${pct}%; background:#7c3aed; border-radius:3px; opacity:${1 - i * 0.15};"></div>
+                </div>
+              </div>`;
+          });
+          rutaHTML += '</div>';
+        }
+
+        // === 5. Top cargadores ===
+        const cargadores = {};
+        decas.forEach(d => {
+          if (!d.nombre_cargador) return;
+          cargadores[d.nombre_cargador] = (cargadores[d.nombre_cargador] || 0) + 1;
+        });
+        const topCargadores = Object.entries(cargadores).sort((a, b) => b[1] - a[1]).slice(0, 5);
+        const maxCarg = topCargadores.length > 0 ? topCargadores[0][1] : 1;
+
+        let cargHTML = '';
+        if (topCargadores.length === 0) {
+          cargHTML = '<p style="font-size:13px; color:var(--fg-muted); text-align:center;">Sin datos</p>';
+        } else {
+          cargHTML = '<div style="display:flex; flex-direction:column; gap:8px;">';
+          topCargadores.forEach(([nombre, count], i) => {
+            const pct = (count / maxCarg * 100);
+            cargHTML += `
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:3px;">
+                  <span style="font-weight:500; color:var(--fg-secondary);">${i+1}. ${esc(nombre)}</span>
+                  <span style="color:var(--fg-muted);">${count}</span>
+                </div>
+                <div style="height:6px; background:var(--bg); border-radius:3px; overflow:hidden;">
+                  <div style="height:100%; width:${pct}%; background:#059669; border-radius:3px; opacity:${1 - i * 0.15};"></div>
+                </div>
+              </div>`;
+          });
+          cargHTML += '</div>';
+        }
+
+        // Render
+        container.innerHTML = `
+          <div style="display:flex; flex-direction:column; gap:20px; padding-bottom:24px;">
+            <div style="text-align:center; padding:4px 0;">
+              <div style="font-size:36px; font-weight:700; color:var(--fg); font-variant-numeric:tabular-nums;">${total}</div>
+              <div style="font-size:12px; color:var(--fg-muted); text-transform:uppercase; letter-spacing:0.06em; font-weight:600;">DeCA totales</div>
+            </div>
+
+            <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:16px;">
+              <h4 style="font-size:13px; font-weight:600; color:var(--fg); margin-bottom:12px;">Distribución por estado</h4>
+              ${estadoHTML}
+            </div>
+
+            <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:16px;">
+              <h4 style="font-size:13px; font-weight:600; color:var(--fg); margin-bottom:12px;">DeCA por mes</h4>
+              ${mesHTML}
+            </div>
+
+            <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:16px;">
+              <h4 style="font-size:13px; font-weight:600; color:var(--fg); margin-bottom:12px;">Top conductores</h4>
+              ${condHTML}
+            </div>
+
+            <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:16px;">
+              <h4 style="font-size:13px; font-weight:600; color:var(--fg); margin-bottom:12px;">Top rutas</h4>
+              ${rutaHTML}
+            </div>
+
+            <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:16px;">
+              <h4 style="font-size:13px; font-weight:600; color:var(--fg); margin-bottom:12px;">Top cargadores</h4>
+              ${cargHTML}
+            </div>
+          </div>
+        `;
+
+      } catch (err) {
+        console.error('[STATS] Error:', err);
+        container.innerHTML = `
+          <div class="empty-state">
+            <p style="color:var(--danger);">Error cargando estadísticas</p>
+            <p style="font-size:12px; color:var(--fg-muted);">${err.message || ''}</p>
+          </div>`;
+      }
+    });
   },
 
   // ====== CAMPANITA DE ALERTAS ======
@@ -704,14 +917,31 @@ const App = {
   },
 
   // ====== TEMPORIZADOR DE INACTIVIDAD ======
+  _touchActivity() {
+    const now = Date.now();
+    this._lastActivity = now;
+    try { localStorage.setItem('deca_last_activity', String(now)); } catch(e) {}
+  },
+
+  // Comprobar si la sesión expiró por inactividad (al abrir la app o volver del 2º plano)
+  checkInactivityExpired() {
+    try {
+      const last = parseInt(localStorage.getItem('deca_last_activity'), 10);
+      if (last && (Date.now() - last) >= this.INACTIVITY_TIMEOUT) {
+        return true;
+      }
+    } catch(e) {}
+    return false;
+  },
+
   startInactivityTimer() {
     this.stopInactivityTimer();
-    this._lastActivity = Date.now();
+    this._touchActivity();
 
     // Eventos que resetean el temporizador
     const resetEvents = ['click', 'touchstart', 'keydown', 'scroll'];
     this._inactivityHandler = () => {
-      this._lastActivity = Date.now();
+      this._touchActivity();
       clearTimeout(this._inactivityTimer);
       this._inactivityTimer = setTimeout(() => this._onInactive(), this.INACTIVITY_TIMEOUT);
     };
@@ -721,13 +951,14 @@ const App = {
     // Detectar cuando la app vuelve del segundo plano
     this._visibilityHandler = () => {
       if (document.visibilityState === 'visible') {
-        const elapsed = Date.now() - this._lastActivity;
-        if (elapsed >= this.INACTIVITY_TIMEOUT) {
+        if (this.checkInactivityExpired()) {
           this._onInactive();
         } else {
           // Reiniciar temporizador con el tiempo restante
+          const last = this._lastActivity || Date.now();
+          const remaining = this.INACTIVITY_TIMEOUT - (Date.now() - last);
           clearTimeout(this._inactivityTimer);
-          this._inactivityTimer = setTimeout(() => this._onInactive(), this.INACTIVITY_TIMEOUT - elapsed);
+          this._inactivityTimer = setTimeout(() => this._onInactive(), Math.max(remaining, 1000));
         }
       }
     };
@@ -754,6 +985,7 @@ const App = {
 
   _onInactive() {
     this.stopInactivityTimer();
+    try { localStorage.removeItem('deca_last_activity'); } catch(e) {}
     Auth.logout();
     showToast('Sesión cerrada por inactividad', 'info');
   },
