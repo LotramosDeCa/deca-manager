@@ -367,7 +367,7 @@ const Usuarios = {
   // Restaurar contraseña a genérica (via Edge Function)
   async resetPassword(authUserId, nombreCompleto) {
     confirmAction(
-      `¿Restaurar la contraseña de ${nombreCompleto} a "123456"?\n\nCuando entre con esa clave, la app le pedirá que ponga una nueva.`,
+      `¿Restaurar la contraseña de ${nombreCompleto}?\n\nSe generará una contraseña aleatoria segura.\nCuando entre con esa clave, la app le pedirá que ponga una nueva.`,
       async () => {
         try {
           const res = await fetch(SUPABASE_URL + '/functions/v1/reset-password', {
@@ -377,14 +377,27 @@ const Usuarios = {
               'Authorization': 'Bearer ' + sbToken(),
               'apikey': SUPABASE_ANON_KEY
             },
-            body: JSON.stringify({ user_id: authUserId, new_password: '123456' })
+            body: JSON.stringify({ user_id: authUserId })
           });
 
           const result = await res.json();
           if (!res.ok) throw new Error(result.error || 'Error restaurando contraseña');
 
           closeModal();
-          showToast(`Contraseña de ${nombreCompleto} restaurada a "123456"`);
+          // Mostrar la contraseña generada en un modal para que el admin la copie
+          const pwd = esc(result.new_password || '???');
+          showModal('Contraseña restaurada', `
+            <div style="text-align:center;">
+              <p style="margin-bottom:12px;">Nueva contraseña temporal de <strong>${esc(nombreCompleto)}</strong>:</p>
+              <div style="background:var(--bg-card); border:2px dashed var(--primary); border-radius:8px; padding:16px; margin:12px 0;">
+                <code style="font-size:20px; letter-spacing:1px; user-select:all; color:var(--primary);">${pwd}</code>
+              </div>
+              <p style="font-size:12px; color:var(--fg-secondary); margin-top:8px;">
+                ⚠️ Copia esta contraseña y envíasela al usuario.<br>
+                Cuando entre, la app le pedirá que ponga una nueva.
+              </p>
+            </div>
+          `, `<button class="btn btn-primary" onclick="closeModal()">Entendido</button>`);
         } catch (err) {
           showToast('Error: ' + err.message, 'error');
         }
