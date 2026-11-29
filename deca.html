@@ -107,9 +107,7 @@
   </div>
   <div class="footer">Conforme a Orden TRM/282/2026</div>
 
-  <!-- Supabase SDK -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.min.js"></script>
-  <!-- jsPDF -->
+  <!-- jsPDF (NO cargamos Supabase SDK — usamos fetch directo a RPC) -->
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <!-- QRious (generador QR para navegador) -->
   <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
@@ -117,27 +115,48 @@
   <script>
     const SUPABASE_URL = 'https://dzotgifxgjfvpprjffow.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR6b3RnaWZ4Z2pmdnBwcmpmZm93Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwMzY3MTMsImV4cCI6MjEwODYxMjcxM30.seS6dgC3qcLxqxzBDksbgAusPXMioV60rhhG3f5ScFk';
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // ── Seguridad: escapar HTML para prevenir XSS ──
+    function esc(str) {
+      if (str == null) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // ── Llamada segura a RPC (en vez de consultar la tabla directamente) ──
+    async function rpcCall(functionName, params) {
+      const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + functionName, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_ANON_KEY
+        },
+        body: JSON.stringify(params)
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    }
 
     async function init() {
       const params = new URLSearchParams(window.location.search);
       const ref = params.get('ref');
       const content = document.getElementById('content');
 
-      if (!ref) {
-        showError(content, 'No se ha proporcionado una referencia de DeCA.');
+      if (!ref || ref.length < 10) {
+        showError(content, 'No se ha proporcionado una referencia de DeCA válida.');
         return;
       }
 
       try {
-        const { data, error } = await sb
-          .from('decas')
-          .select('*')
-          .eq('referencia', ref)
-          .single();
+        // Llamar a función RPC segura (no consulta la tabla directamente)
+        const data = await rpcCall('get_deca_publica', { p_referencia: ref });
 
-        if (error || !data) {
-          showError(content, 'No se encontró la DeCA: ' + ref);
+        if (!data) {
+          showError(content, 'No se encontró la DeCA: ' + esc(ref));
           return;
         }
 
@@ -162,7 +181,7 @@
             <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
           </svg>
         </div>
-        <p class="status" style="color:#dc2626;">${msg}</p>
+        <p class="status" style="color:#dc2626;">${esc(msg)}</p>
       `;
     }
 
@@ -179,7 +198,7 @@
           </svg>
         </div>
         <p class="status">Documento descargado</p>
-        <p class="status-sub">${referencia}</p>
+        <p class="status-sub">${esc(referencia)}</p>
         <button class="btn btn-primary" onclick="init()">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -400,11 +419,8 @@
       // ========== DATOS CORREGIDOS (si version > 1) ==========
       if (d.version && d.version > 1) {
         try {
-          const histRes = await fetch(
-            SUPABASE_URL + '/rest/v1/deca_historial?select=*&deca_id=eq.' + d.id + '&order=version.asc,created_at.asc',
-            { headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY } }
-          );
-          const registros = histRes.ok ? await histRes.json() : [];
+          // Llamar a función RPC segura para historial
+          const registros = await rpcCall('get_deca_historial_publico', { p_deca_id: d.id }) || [];
 
           if (registros.length > 0) {
             var campoLabel = {
