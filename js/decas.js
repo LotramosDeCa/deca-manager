@@ -1729,10 +1729,17 @@ const Decas = {
   // ====== ENVIAR DECA POR EMAIL ======
   async _enviarPorEmail(d) {
     try {
-      // Generar PDF en memoria (sin descargar)
+      // Esperar a que jsPDF esté disponible (hasta 10 seg, útil con conexión lenta)
       if (typeof window.jspdf === 'undefined') {
-        await new Promise(r => setTimeout(r, 1000));
-        if (typeof window.jspdf === 'undefined') return;
+        for (let i = 0; i < 10; i++) {
+          await new Promise(r => setTimeout(r, 1000));
+          if (typeof window.jspdf !== 'undefined') break;
+        }
+        if (typeof window.jspdf === 'undefined') {
+          console.warn('jsPDF no se cargó tras 10s, email no enviado');
+          showToast('No se pudo enviar email: librería PDF no cargada', 'warning');
+          return;
+        }
       }
 
       const docData = { ...d, _soloEmail: true };
