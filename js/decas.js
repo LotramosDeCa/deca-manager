@@ -491,18 +491,48 @@ const Decas = {
 
         <div class="form-group">
           <label for="deca-cargador">Cargador / Expedidor *</label>
-          <select id="deca-cargador" required>
-            <option value="">Seleccionar cargador</option>
-            ${clienteOptions}
-          </select>
+          <div style="display:flex; gap:6px;">
+            <select id="deca-cargador" required style="flex:1;">
+              <option value="">Seleccionar cargador</option>
+              ${clienteOptions}
+            </select>
+            <button type="button" class="btn btn-sm" onclick="document.getElementById('nuevo-cliente-cargador-box').hidden=false" style="background:var(--primary); color:#fff; border:none; white-space:nowrap; padding:6px 10px; font-size:12px; border-radius:6px; cursor:pointer;">+ Nuevo</button>
+          </div>
+          <div id="nuevo-cliente-cargador-box" hidden style="margin-top:6px; border:1px dashed var(--primary); border-radius:8px; padding:10px; background:var(--bg-card);">
+            <p style="font-size:11px; font-weight:600; color:var(--primary); margin-bottom:6px;">Nuevo cliente (cargador)</p>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <input type="text" id="nuevo-cliente-cargador-nombre" placeholder="Nombre o razón social *" style="font-size:13px;">
+              <input type="text" id="nuevo-cliente-cargador-nif" placeholder="NIF / CIF *" style="font-size:13px;">
+              <input type="text" id="nuevo-cliente-cargador-direccion" placeholder="Dirección completa" style="font-size:13px;">
+              <div style="display:flex; gap:6px; justify-content:flex-end;">
+                <button type="button" class="btn btn-sm" onclick="document.getElementById('nuevo-cliente-cargador-box').hidden=true" style="padding:4px 10px; font-size:12px;">Cancelar</button>
+                <button type="button" class="btn btn-sm btn-primary" onclick="Decas._guardarClienteRapido('cargador')" style="padding:4px 10px; font-size:12px;">Guardar</button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="form-group">
           <label for="deca-destinatario">Destinatario *</label>
-          <select id="deca-destinatario" required>
-            <option value="">Seleccionar destinatario</option>
-            ${clienteOptions}
-          </select>
+          <div style="display:flex; gap:6px;">
+            <select id="deca-destinatario" required style="flex:1;">
+              <option value="">Seleccionar destinatario</option>
+              ${clienteOptions}
+            </select>
+            <button type="button" class="btn btn-sm" onclick="document.getElementById('nuevo-cliente-destinatario-box').hidden=false" style="background:var(--primary); color:#fff; border:none; white-space:nowrap; padding:6px 10px; font-size:12px; border-radius:6px; cursor:pointer;">+ Nuevo</button>
+          </div>
+          <div id="nuevo-cliente-destinatario-box" hidden style="margin-top:6px; border:1px dashed var(--primary); border-radius:8px; padding:10px; background:var(--bg-card);">
+            <p style="font-size:11px; font-weight:600; color:var(--primary); margin-bottom:6px;">Nuevo cliente (destinatario)</p>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <input type="text" id="nuevo-cliente-destinatario-nombre" placeholder="Nombre o razón social *" style="font-size:13px;">
+              <input type="text" id="nuevo-cliente-destinatario-nif" placeholder="NIF / CIF *" style="font-size:13px;">
+              <input type="text" id="nuevo-cliente-destinatario-direccion" placeholder="Dirección completa" style="font-size:13px;">
+              <div style="display:flex; gap:6px; justify-content:flex-end;">
+                <button type="button" class="btn btn-sm" onclick="document.getElementById('nuevo-cliente-destinatario-box').hidden=true" style="padding:4px 10px; font-size:12px;">Cancelar</button>
+                <button type="button" class="btn btn-sm btn-primary" onclick="Decas._guardarClienteRapido('destinatario')" style="padding:4px 10px; font-size:12px;">Guardar</button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <hr style="border:none; border-top:1px solid var(--gray-200); margin:8px 0;">
@@ -993,18 +1023,48 @@ const Decas = {
 
         <div class="form-group">
           <label for="deca-cargador">Cargador / Expedidor *</label>
-          <select id="deca-cargador" required>
-            <option value="">Seleccionar cargador</option>
-            ${clienteOptions}
-          </select>
+          <div style="display:flex; gap:6px;">
+            <select id="deca-cargador" required style="flex:1;">
+              <option value="">Seleccionar cargador</option>
+              ${clienteOptions}
+            </select>
+            <button type="button" class="btn btn-sm" onclick="document.getElementById('nuevo-cliente-cargador-box').hidden=false" style="background:var(--primary); color:#fff; border:none; white-space:nowrap; padding:6px 10px; font-size:12px; border-radius:6px; cursor:pointer;">+ Nuevo</button>
+          </div>
+          <div id="nuevo-cliente-cargador-box" hidden style="margin-top:6px; border:1px dashed var(--primary); border-radius:8px; padding:10px; background:var(--bg-card);">
+            <p style="font-size:11px; font-weight:600; color:var(--primary); margin-bottom:6px;">Nuevo cliente (cargador)</p>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <input type="text" id="nuevo-cliente-cargador-nombre" placeholder="Nombre o razón social *" style="font-size:13px;">
+              <input type="text" id="nuevo-cliente-cargador-nif" placeholder="NIF / CIF *" style="font-size:13px;">
+              <input type="text" id="nuevo-cliente-cargador-direccion" placeholder="Dirección completa" style="font-size:13px;">
+              <div style="display:flex; gap:6px; justify-content:flex-end;">
+                <button type="button" class="btn btn-sm" onclick="document.getElementById('nuevo-cliente-cargador-box').hidden=true" style="padding:4px 10px; font-size:12px;">Cancelar</button>
+                <button type="button" class="btn btn-sm btn-primary" onclick="Decas._guardarClienteRapido('cargador')" style="padding:4px 10px; font-size:12px;">Guardar</button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="form-group">
           <label for="deca-destinatario">Destinatario *</label>
-          <select id="deca-destinatario" required>
-            <option value="">Seleccionar destinatario</option>
-            ${clienteOptions}
-          </select>
+          <div style="display:flex; gap:6px;">
+            <select id="deca-destinatario" required style="flex:1;">
+              <option value="">Seleccionar destinatario</option>
+              ${clienteOptions}
+            </select>
+            <button type="button" class="btn btn-sm" onclick="document.getElementById('nuevo-cliente-destinatario-box').hidden=false" style="background:var(--primary); color:#fff; border:none; white-space:nowrap; padding:6px 10px; font-size:12px; border-radius:6px; cursor:pointer;">+ Nuevo</button>
+          </div>
+          <div id="nuevo-cliente-destinatario-box" hidden style="margin-top:6px; border:1px dashed var(--primary); border-radius:8px; padding:10px; background:var(--bg-card);">
+            <p style="font-size:11px; font-weight:600; color:var(--primary); margin-bottom:6px;">Nuevo cliente (destinatario)</p>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <input type="text" id="nuevo-cliente-destinatario-nombre" placeholder="Nombre o razón social *" style="font-size:13px;">
+              <input type="text" id="nuevo-cliente-destinatario-nif" placeholder="NIF / CIF *" style="font-size:13px;">
+              <input type="text" id="nuevo-cliente-destinatario-direccion" placeholder="Dirección completa" style="font-size:13px;">
+              <div style="display:flex; gap:6px; justify-content:flex-end;">
+                <button type="button" class="btn btn-sm" onclick="document.getElementById('nuevo-cliente-destinatario-box').hidden=true" style="padding:4px 10px; font-size:12px;">Cancelar</button>
+                <button type="button" class="btn btn-sm btn-primary" onclick="Decas._guardarClienteRapido('destinatario')" style="padding:4px 10px; font-size:12px;">Guardar</button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <hr style="border:none; border-top:1px solid var(--gray-200); margin:8px 0;">
@@ -1522,6 +1582,64 @@ const Decas = {
           showToast('Error: ' + err.message, 'error');
         }
       });
+    }
+  },
+
+  // ====== HELPER: Guardar cliente rápido desde formulario DeCA ======
+  async _guardarClienteRapido(tipo) {
+    const nombre = document.getElementById(`nuevo-cliente-${tipo}-nombre`).value.trim();
+    const nif = document.getElementById(`nuevo-cliente-${tipo}-nif`).value.trim();
+    const direccion = document.getElementById(`nuevo-cliente-${tipo}-direccion`).value.trim();
+
+    if (!nombre || !nif) {
+      showToast('Nombre y NIF son obligatorios', 'error');
+      if (!nombre) document.getElementById(`nuevo-cliente-${tipo}-nombre`).focus();
+      else document.getElementById(`nuevo-cliente-${tipo}-nif`).focus();
+      return;
+    }
+
+    try {
+      const { data, error } = await sbInsert('clientes', {
+        nombre,
+        nif,
+        direccion: direccion || null,
+        activo: true
+      });
+
+      if (error) throw new Error(error.message);
+      const cliente = Array.isArray(data) ? data[0] : data;
+      if (!cliente) throw new Error('No se recibió el cliente creado');
+
+      // Construir string de dirección igual que clienteOptions
+      const dir = [cliente.direccion].filter(Boolean).join(', ');
+
+      // Crear nueva opción HTML
+      const optHTML = `<option value="${cliente.id}" data-nombre="${esc(cliente.nombre)}" data-nif="${esc(cliente.nif || '')}" data-direccion="${esc(dir)}">${esc(cliente.nombre)}${cliente.nif ? ' (' + esc(cliente.nif) + ')' : ''}</option>`;
+
+      // Añadir a AMBOS selectores (cargador y destinatario)
+      const selCargador = document.getElementById('deca-cargador');
+      const selDestinatario = document.getElementById('deca-destinatario');
+      if (selCargador) selCargador.insertAdjacentHTML('beforeend', optHTML);
+      if (selDestinatario) selDestinatario.insertAdjacentHTML('beforeend', optHTML);
+
+      // Auto-seleccionar en el selector que lo pidió
+      const targetSelect = document.getElementById(`deca-${tipo}`);
+      if (targetSelect) targetSelect.value = cliente.id;
+
+      // Ocultar mini-formulario y limpiar campos
+      document.getElementById(`nuevo-cliente-${tipo}-box`).hidden = true;
+      document.getElementById(`nuevo-cliente-${tipo}-nombre`).value = '';
+      document.getElementById(`nuevo-cliente-${tipo}-nif`).value = '';
+      document.getElementById(`nuevo-cliente-${tipo}-direccion`).value = '';
+
+      // Actualizar caché interna
+      if (this._clientesActivos) {
+        this._clientesActivos.push(cliente);
+      }
+
+      showToast(`Cliente "${esc(nombre)}" creado correctamente`);
+    } catch (err) {
+      showToast('Error creando cliente: ' + err.message, 'error');
     }
   },
 
