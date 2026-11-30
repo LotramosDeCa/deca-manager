@@ -1,8 +1,9 @@
 // Service Worker — DeCA Manager
-const CACHE_NAME = 'deca-manager-v8';
+const CACHE_NAME = 'deca-manager-v9';
 const ASSETS = [
   '/',
   '/index.html',
+  '/deca.html',
   '/css/styles.css',
   '/js/supabase-config.js',
   '/js/auth.js',
