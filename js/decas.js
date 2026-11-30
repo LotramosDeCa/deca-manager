@@ -118,9 +118,9 @@ const Decas = {
     try {
       let params = 'select=*&order=created_at.desc';
 
-      // Conductores solo ven las suyas
+      // Conductores solo ven las suyas (por conductor_id o creado_por)
       if (!Auth.isAdmin()) {
-        params += '&conductor_id=eq.' + Auth.currentProfile.id;
+        params += '&or=(conductor_id.eq.' + Auth.currentProfile.id + ',creado_por.eq.' + Auth.currentProfile.id + ')';
       }
 
       const { data, error } = await sbSelect('decas', params);
