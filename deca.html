@@ -416,6 +416,17 @@
         }
       }
 
+      // ========== FINALIZADA (si estado finalizado) ==========
+      if (d.estado === 'finalizado') {
+        doc.saveGraphicsState();
+        doc.setGState(new doc.GState({ opacity: 0.13 }));
+        doc.setTextColor(13, 148, 104);
+        doc.setFontSize(55);
+        doc.setFont('helvetica', 'bold');
+        doc.text('FINALIZADA', pw / 2, 150, { align: 'center', angle: 45 });
+        doc.restoreGraphicsState();
+      }
+
       // ========== DATOS CORREGIDOS (si version > 1) ==========
       if (d.version && d.version > 1) {
         try {
