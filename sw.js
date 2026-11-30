@@ -1,5 +1,5 @@
 // Service Worker — DeCA Manager
-const CACHE_NAME = 'deca-manager-v6';
+const CACHE_NAME = 'deca-manager-v7';
 const ASSETS = [
   '/',
   '/index.html',
@@ -33,22 +33,25 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Fetch — Network first, cache fallback
+// Fetch — Solo interceptar archivos propios (mismo origen)
+// Los CDN externos (jsdelivr, googleapis, etc.) pasan directo sin tocar
 self.addEventListener('fetch', (e) => {
-  // No cachear peticiones a Supabase ni extensiones del navegador
+  // Solo manejar peticiones del mismo origen
+  if (!e.request.url.startsWith(self.location.origin)) return;
+  // No cachear peticiones a Supabase
   if (e.request.url.includes('supabase')) return;
-  if (!e.request.url.startsWith('http')) return;
 
   e.respondWith(
     fetch(e.request)
       .then(response => {
-        // Solo cachear respuestas válidas
         if (response.ok) {
           const clone = response.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(e.request, clone));
         }
         return response;
       })
-      .catch(() => caches.match(e.request))
+      .catch(() => caches.match(e.request).then(cached => {
+        return cached || new Response('Offline', { status: 503, statusText: 'Offline' });
+      }))
   );
 });
