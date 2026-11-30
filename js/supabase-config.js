@@ -118,6 +118,7 @@ async function sbRequest(method, table, params, body) {
 const sbSelect = (table, params) => sbRequest('GET', table, params);
 const sbInsert = (table, record) => sbRequest('POST', table, '', record);
 const sbUpdate = (table, params, body) => sbRequest('PATCH', table, params, body);
+const sbDelete = (table, params) => sbRequest('DELETE', table, params);
 
 async function initSupabase() {
   if (typeof window.supabase !== 'undefined') {
