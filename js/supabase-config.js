@@ -59,12 +59,16 @@ function esc(str) {
     .replace(/'/g, '&#39;');
 }
 
+let SB_TOKEN = null;
+
 function sbToken() {
+  // Prioridad: variable (la establece auth.js al hacer login) > localStorage > anon key
+  if (SB_TOKEN) return SB_TOKEN;
   try {
     const raw = localStorage.getItem('sb-dzotgifxgjfvpprjffow-auth-token');
     if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed.access_token) return parsed.access_token;
+      const token = JSON.parse(raw).access_token;
+      if (token) return token;
     }
   } catch (e) { /* storage bloqueado */ }
   return SUPABASE_ANON_KEY;
