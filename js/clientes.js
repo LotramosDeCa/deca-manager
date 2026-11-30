@@ -1,13 +1,16 @@
 // ============================================================
-// DeCA Manager — Gestión de Clientes (Cargadores / Destinatarios)
+// DeCA Manager — Gestión de Clientes y Mercancías
 // Solo Admin
 // ============================================================
 
 const Clientes = {
   list: [],
   searchQuery: '',
+  activeTab: 'clientes', // 'clientes' | 'mercancias'
+  mercanciasList: [],
+  mercanciasSearch: '',
 
-  // ====== RENDERIZAR VISTA PRINCIPAL ======
+  // ====== RENDERIZAR VISTA PRINCIPAL CON PESTAÑAS ======
   async render(container) {
     if (!Auth.isAdmin()) {
       container.innerHTML = '<div class="empty-state"><p>No tienes acceso a esta sección</p></div>';
@@ -15,10 +18,44 @@ const Clientes = {
     }
 
     container.innerHTML = `
+      <div style="display:flex; gap:0; border-bottom:2px solid var(--border); margin-bottom:16px;">
+        <button class="tab-btn ${this.activeTab === 'clientes' ? 'tab-active' : ''}" data-tab="clientes"
+          style="flex:1; padding:10px 0; font-size:14px; font-weight:600; background:none; border:none; cursor:pointer; color:${this.activeTab === 'clientes' ? 'var(--primary)' : 'var(--fg-secondary)'}; border-bottom:2px solid ${this.activeTab === 'clientes' ? 'var(--primary)' : 'transparent'}; margin-bottom:-2px; transition:all .2s;">
+          Clientes
+        </button>
+        <button class="tab-btn ${this.activeTab === 'mercancias' ? 'tab-active' : ''}" data-tab="mercancias"
+          style="flex:1; padding:10px 0; font-size:14px; font-weight:600; background:none; border:none; cursor:pointer; color:${this.activeTab === 'mercancias' ? 'var(--primary)' : 'var(--fg-secondary)'}; border-bottom:2px solid ${this.activeTab === 'mercancias' ? 'var(--primary)' : 'transparent'}; margin-bottom:-2px; transition:all .2s;">
+          Mercancías
+        </button>
+      </div>
+      <div id="tab-content"></div>
+    `;
+
+    container.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.activeTab = btn.dataset.tab;
+        this.render(container);
+      });
+    });
+
+    const tabContent = document.getElementById('tab-content');
+    if (this.activeTab === 'clientes') {
+      await this._renderClientes(tabContent);
+    } else {
+      await this._renderMercancias(tabContent);
+    }
+  },
+
+  // ============================================================
+  // PESTAÑA CLIENTES
+  // ============================================================
+
+  async _renderClientes(container) {
+    container.innerHTML = `
       <div class="section-header">
         <div class="search-inline">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="text" id="clientes-search" placeholder="Buscar nombre, NIF..." style="border:none; outline:none; font-size:14px; background:transparent; flex:1;">
+          <input type="text" id="clientes-search" placeholder="Buscar nombre, NIF..." style="border:none; outline:none; font-size:14px; background:transparent; flex:1;" value="${esc(this.searchQuery)}">
         </div>
         <button class="btn btn-primary btn-sm" id="btn-add-cliente">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -346,5 +383,225 @@ const Clientes = {
   // ====== HELPER: obtener clientes activos (para desplegables en DeCA) ======
   getClientesActivos() {
     return this.list.filter(c => c.activo);
+  },
+
+  // ============================================================
+  // PESTAÑA MERCANCÍAS
+  // ============================================================
+
+  async _renderMercancias(container) {
+    container.innerHTML = `
+      <div class="section-header">
+        <div class="search-inline">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="mercancias-search" placeholder="Buscar mercancía..." style="border:none; outline:none; font-size:14px; background:transparent; flex:1;" value="${esc(this.mercanciasSearch)}">
+        </div>
+        <button class="btn btn-primary btn-sm" id="btn-add-mercancia">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Nueva
+        </button>
+      </div>
+      <div id="mercancias-list" class="card-list">
+        <div class="skeleton" style="height: 56px; margin-bottom: 8px;"></div>
+        <div class="skeleton" style="height: 56px; margin-bottom: 8px;"></div>
+        <div class="skeleton" style="height: 56px;"></div>
+      </div>
+    `;
+
+    document.getElementById('mercancias-search').addEventListener('input', (e) => {
+      this.mercanciasSearch = e.target.value.trim().toLowerCase();
+      this._renderMercanciasList();
+    });
+
+    document.getElementById('btn-add-mercancia').addEventListener('click', () => this._showMercanciaForm());
+
+    await this._loadMercancias();
+  },
+
+  async _loadMercancias() {
+    const { data, error } = await sbSelect('mercancias', 'select=*&order=nombre.asc');
+    if (error) {
+      showToast('Error cargando mercancías', 'error');
+      console.error(error);
+      return;
+    }
+    this.mercanciasList = data || [];
+    this._renderMercanciasList();
+  },
+
+  _renderMercanciasList() {
+    const container = document.getElementById('mercancias-list');
+    if (!container) return;
+
+    const filtered = this.mercanciasSearch
+      ? this.mercanciasList.filter(m => m.nombre.toLowerCase().includes(this.mercanciasSearch))
+      : this.mercanciasList;
+
+    if (filtered.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+            <line x1="12" y1="22.08" x2="12" y2="12"/>
+          </svg>
+          <p>${this.mercanciasSearch ? 'No se encontraron resultados' : 'No hay mercancías registradas'}</p>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = filtered.map(m => {
+      const badge = m.activo !== false
+        ? '<span class="badge badge-activo">Activa</span>'
+        : '<span class="badge badge-inactivo">Inactiva</span>';
+      return `
+        <div class="user-card" data-id="${m.id}" style="cursor:pointer;">
+          <div class="user-avatar" style="background:var(--warning-soft, #fef3c7); color:var(--warning, #d97706);">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+            </svg>
+          </div>
+          <div style="flex:1; min-width:0;">
+            <div style="font-weight:600; color:var(--fg);">${esc(m.nombre)}</div>
+          </div>
+          ${badge}
+        </div>
+      `;
+    }).join('');
+
+    container.querySelectorAll('.user-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const m = this.mercanciasList.find(x => x.id === card.dataset.id);
+        if (m) this._showMercanciaDetail(m);
+      });
+    });
+  },
+
+  // ====== DETALLE MERCANCÍA ======
+  _showMercanciaDetail(m) {
+    const isActive = m.activo !== false;
+    showModal(esc(m.nombre), `
+      <div style="display:flex; flex-direction:column; gap:16px; align-items:center;">
+        <div class="list-card-icon" style="width:64px;height:64px;background:var(--warning-soft, #fef3c7); color:var(--warning, #d97706);">
+          <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+            <line x1="12" y1="22.08" x2="12" y2="12"/>
+          </svg>
+        </div>
+        <div style="text-align:center;">
+          <p style="font-size:18px; font-weight:700; margin:0 0 8px;">${esc(m.nombre)}</p>
+          <span class="badge badge-${isActive ? 'activo' : 'inactivo'}">${isActive ? 'Activa' : 'Inactiva'}</span>
+        </div>
+      </div>
+    `, `
+      <button class="btn btn-secondary" onclick="closeModal()">Cerrar</button>
+      <button class="btn btn-primary" onclick="Clientes._showMercanciaForm('${m.id}')">Editar</button>
+      <button class="btn ${isActive ? 'btn-danger' : 'btn-success'} btn-sm" onclick="Clientes._toggleMercancia('${m.id}', ${!isActive})">${isActive ? 'Desactivar' : 'Activar'}</button>
+      <button class="btn btn-sm" onclick="Clientes._deleteMercancia('${m.id}')" style="background:#dc2626; color:#fff; border:none;">Eliminar</button>
+    `);
+  },
+
+  // ====== FORMULARIO CREAR/EDITAR MERCANCÍA ======
+  _showMercanciaForm(mercanciaId) {
+    closeModal();
+    const item = mercanciaId ? this.mercanciasList.find(m => m.id === mercanciaId) : null;
+    const isEdit = !!item;
+    const title = isEdit ? 'Editar mercancía' : 'Nueva mercancía';
+
+    showModal(title, `
+      <form id="mercancia-form" style="display:flex; flex-direction:column; gap:8px;">
+        <div class="form-group">
+          <label for="mercancia-nombre">Nombre de la mercancía *</label>
+          <input type="text" id="mercancia-nombre" required value="${esc(item?.nombre)}" placeholder="Ej: Cereales, Productos químicos...">
+        </div>
+        <div id="mercancia-form-error" class="error-msg" hidden></div>
+      </form>
+    `, `
+      <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" id="mercancia-form-submit">
+        <span class="btn-text">${isEdit ? 'Guardar cambios' : 'Crear mercancía'}</span>
+        <span class="btn-spinner" hidden></span>
+      </button>
+    `);
+
+    document.getElementById('mercancia-form-submit').addEventListener('click', async () => {
+      const form = document.getElementById('mercancia-form');
+      if (!form.reportValidity()) return;
+
+      const btn = document.getElementById('mercancia-form-submit');
+      const errorEl = document.getElementById('mercancia-form-error');
+      errorEl.hidden = true;
+
+      const nombre = document.getElementById('mercancia-nombre').value.trim();
+      if (!nombre) return;
+
+      btn.disabled = true;
+      btn.querySelector('.btn-text').textContent = isEdit ? 'Guardando...' : 'Creando...';
+      btn.querySelector('.btn-spinner').hidden = false;
+
+      try {
+        if (isEdit) {
+          const { error } = await sbUpdate('mercancias', 'id=eq.' + item.id, { nombre });
+          if (error) throw new Error(error.message);
+          showToast('Mercancía actualizada');
+        } else {
+          const { error } = await sbInsert('mercancias', { nombre });
+          if (error) throw new Error(error.message);
+          showToast(`Mercancía "${nombre}" creada`);
+        }
+        closeModal();
+        await this._loadMercancias();
+      } catch (err) {
+        errorEl.textContent = err.message;
+        errorEl.hidden = false;
+      } finally {
+        btn.disabled = false;
+        btn.querySelector('.btn-text').textContent = isEdit ? 'Guardar cambios' : 'Crear mercancía';
+        btn.querySelector('.btn-spinner').hidden = true;
+      }
+    });
+  },
+
+  // ====== ACTIVAR/DESACTIVAR MERCANCÍA ======
+  async _toggleMercancia(mercanciaId, newState) {
+    closeModal();
+    const item = this.mercanciasList.find(m => m.id === mercanciaId);
+    const action = newState ? 'activar' : 'desactivar';
+
+    confirmAction(
+      `¿Seguro que quieres ${action} "${item.nombre}"?`,
+      async () => {
+        const { error } = await sbUpdate('mercancias', 'id=eq.' + mercanciaId, { activo: newState });
+        if (error) {
+          showToast(`Error al ${action}`, 'error');
+          return;
+        }
+        showToast(`"${item.nombre}" ${newState ? 'activada' : 'desactivada'}`);
+        await this._loadMercancias();
+      }
+    );
+  },
+
+  // ====== ELIMINAR MERCANCÍA ======
+  async _deleteMercancia(mercanciaId) {
+    closeModal();
+    const item = this.mercanciasList.find(m => m.id === mercanciaId);
+    if (!item) return;
+
+    confirmAction(
+      `¿Seguro que quieres ELIMINAR permanentemente "${item.nombre}"? Esta acción no se puede deshacer.`,
+      async () => {
+        try {
+          const { error } = await sbDelete('mercancias', 'id=eq.' + mercanciaId);
+          if (error) throw new Error(error.message);
+          showToast(`Mercancía "${item.nombre}" eliminada`);
+          await this._loadMercancias();
+        } catch (err) {
+          showToast('Error eliminando: ' + err.message, 'error');
+        }
+      }
+    );
   }
 };
