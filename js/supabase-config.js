@@ -59,15 +59,15 @@ function esc(str) {
     .replace(/'/g, '&#39;');
 }
 
-let SB_TOKEN = null;
-
 function sbToken() {
-  if (SB_TOKEN) return SB_TOKEN;
   try {
     const raw = localStorage.getItem('sb-dzotgifxgjfvpprjffow-auth-token');
-    if (raw) SB_TOKEN = JSON.parse(raw).access_token;
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed.access_token) return parsed.access_token;
+    }
   } catch (e) { /* storage bloqueado */ }
-  return SB_TOKEN || SUPABASE_ANON_KEY;
+  return SUPABASE_ANON_KEY;
 }
 
 // Petición base. Devuelve siempre { data, error } igual que el SDK,
