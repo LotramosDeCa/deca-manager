@@ -1,8 +1,10 @@
 {
+  "id": "/",
   "name": "DeCA Manager",
   "short_name": "DeCA",
   "description": "Gestión digital de documentos DeCA con QR",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#1a56db",
@@ -22,6 +24,12 @@
       "src": "icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
