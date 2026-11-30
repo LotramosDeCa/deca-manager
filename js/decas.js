@@ -503,7 +503,12 @@ const Decas = {
             <div style="display:flex; flex-direction:column; gap:6px;">
               <input type="text" id="nuevo-cliente-cargador-nombre" placeholder="Nombre o razón social *" style="font-size:13px;">
               <input type="text" id="nuevo-cliente-cargador-nif" placeholder="NIF / CIF *" style="font-size:13px;">
-              <input type="text" id="nuevo-cliente-cargador-direccion" placeholder="Dirección completa" style="font-size:13px;">
+              <input type="text" id="nuevo-cliente-cargador-direccion" placeholder="Dirección" style="font-size:13px;">
+              <div style="display:flex; gap:6px;">
+                <input type="text" id="nuevo-cliente-cargador-poblacion" placeholder="Población" style="font-size:13px; flex:1;">
+                <input type="text" id="nuevo-cliente-cargador-cp" placeholder="C.P." style="font-size:13px; width:80px;">
+              </div>
+              <input type="text" id="nuevo-cliente-cargador-provincia" placeholder="Provincia" style="font-size:13px;">
               <div style="display:flex; gap:6px; justify-content:flex-end;">
                 <button type="button" class="btn btn-sm" onclick="document.getElementById('nuevo-cliente-cargador-box').hidden=true" style="padding:4px 10px; font-size:12px;">Cancelar</button>
                 <button type="button" class="btn btn-sm btn-primary" onclick="Decas._guardarClienteRapido('cargador')" style="padding:4px 10px; font-size:12px;">Guardar</button>
@@ -526,7 +531,12 @@ const Decas = {
             <div style="display:flex; flex-direction:column; gap:6px;">
               <input type="text" id="nuevo-cliente-destinatario-nombre" placeholder="Nombre o razón social *" style="font-size:13px;">
               <input type="text" id="nuevo-cliente-destinatario-nif" placeholder="NIF / CIF *" style="font-size:13px;">
-              <input type="text" id="nuevo-cliente-destinatario-direccion" placeholder="Dirección completa" style="font-size:13px;">
+              <input type="text" id="nuevo-cliente-destinatario-direccion" placeholder="Dirección" style="font-size:13px;">
+              <div style="display:flex; gap:6px;">
+                <input type="text" id="nuevo-cliente-destinatario-poblacion" placeholder="Población" style="font-size:13px; flex:1;">
+                <input type="text" id="nuevo-cliente-destinatario-cp" placeholder="C.P." style="font-size:13px; width:80px;">
+              </div>
+              <input type="text" id="nuevo-cliente-destinatario-provincia" placeholder="Provincia" style="font-size:13px;">
               <div style="display:flex; gap:6px; justify-content:flex-end;">
                 <button type="button" class="btn btn-sm" onclick="document.getElementById('nuevo-cliente-destinatario-box').hidden=true" style="padding:4px 10px; font-size:12px;">Cancelar</button>
                 <button type="button" class="btn btn-sm btn-primary" onclick="Decas._guardarClienteRapido('destinatario')" style="padding:4px 10px; font-size:12px;">Guardar</button>
@@ -1035,7 +1045,12 @@ const Decas = {
             <div style="display:flex; flex-direction:column; gap:6px;">
               <input type="text" id="nuevo-cliente-cargador-nombre" placeholder="Nombre o razón social *" style="font-size:13px;">
               <input type="text" id="nuevo-cliente-cargador-nif" placeholder="NIF / CIF *" style="font-size:13px;">
-              <input type="text" id="nuevo-cliente-cargador-direccion" placeholder="Dirección completa" style="font-size:13px;">
+              <input type="text" id="nuevo-cliente-cargador-direccion" placeholder="Dirección" style="font-size:13px;">
+              <div style="display:flex; gap:6px;">
+                <input type="text" id="nuevo-cliente-cargador-poblacion" placeholder="Población" style="font-size:13px; flex:1;">
+                <input type="text" id="nuevo-cliente-cargador-cp" placeholder="C.P." style="font-size:13px; width:80px;">
+              </div>
+              <input type="text" id="nuevo-cliente-cargador-provincia" placeholder="Provincia" style="font-size:13px;">
               <div style="display:flex; gap:6px; justify-content:flex-end;">
                 <button type="button" class="btn btn-sm" onclick="document.getElementById('nuevo-cliente-cargador-box').hidden=true" style="padding:4px 10px; font-size:12px;">Cancelar</button>
                 <button type="button" class="btn btn-sm btn-primary" onclick="Decas._guardarClienteRapido('cargador')" style="padding:4px 10px; font-size:12px;">Guardar</button>
@@ -1058,7 +1073,12 @@ const Decas = {
             <div style="display:flex; flex-direction:column; gap:6px;">
               <input type="text" id="nuevo-cliente-destinatario-nombre" placeholder="Nombre o razón social *" style="font-size:13px;">
               <input type="text" id="nuevo-cliente-destinatario-nif" placeholder="NIF / CIF *" style="font-size:13px;">
-              <input type="text" id="nuevo-cliente-destinatario-direccion" placeholder="Dirección completa" style="font-size:13px;">
+              <input type="text" id="nuevo-cliente-destinatario-direccion" placeholder="Dirección" style="font-size:13px;">
+              <div style="display:flex; gap:6px;">
+                <input type="text" id="nuevo-cliente-destinatario-poblacion" placeholder="Población" style="font-size:13px; flex:1;">
+                <input type="text" id="nuevo-cliente-destinatario-cp" placeholder="C.P." style="font-size:13px; width:80px;">
+              </div>
+              <input type="text" id="nuevo-cliente-destinatario-provincia" placeholder="Provincia" style="font-size:13px;">
               <div style="display:flex; gap:6px; justify-content:flex-end;">
                 <button type="button" class="btn btn-sm" onclick="document.getElementById('nuevo-cliente-destinatario-box').hidden=true" style="padding:4px 10px; font-size:12px;">Cancelar</button>
                 <button type="button" class="btn btn-sm btn-primary" onclick="Decas._guardarClienteRapido('destinatario')" style="padding:4px 10px; font-size:12px;">Guardar</button>
@@ -1590,6 +1610,9 @@ const Decas = {
     const nombre = document.getElementById(`nuevo-cliente-${tipo}-nombre`).value.trim();
     const nif = document.getElementById(`nuevo-cliente-${tipo}-nif`).value.trim();
     const direccion = document.getElementById(`nuevo-cliente-${tipo}-direccion`).value.trim();
+    const poblacion = document.getElementById(`nuevo-cliente-${tipo}-poblacion`).value.trim();
+    const codigo_postal = document.getElementById(`nuevo-cliente-${tipo}-cp`).value.trim();
+    const provincia = document.getElementById(`nuevo-cliente-${tipo}-provincia`).value.trim();
 
     if (!nombre || !nif) {
       showToast('Nombre y NIF son obligatorios', 'error');
@@ -1603,6 +1626,9 @@ const Decas = {
         nombre,
         nif,
         direccion: direccion || null,
+        poblacion: poblacion || null,
+        codigo_postal: codigo_postal || null,
+        provincia: provincia || null,
         activo: true
       });
 
@@ -1611,7 +1637,7 @@ const Decas = {
       if (!cliente) throw new Error('No se recibió el cliente creado');
 
       // Construir string de dirección igual que clienteOptions
-      const dir = [cliente.direccion].filter(Boolean).join(', ');
+      const dir = [cliente.direccion, cliente.poblacion, cliente.codigo_postal, cliente.provincia].filter(Boolean).join(', ');
 
       // Crear nueva opción HTML
       const optHTML = `<option value="${cliente.id}" data-nombre="${esc(cliente.nombre)}" data-nif="${esc(cliente.nif || '')}" data-direccion="${esc(dir)}">${esc(cliente.nombre)}${cliente.nif ? ' (' + esc(cliente.nif) + ')' : ''}</option>`;
@@ -1631,6 +1657,9 @@ const Decas = {
       document.getElementById(`nuevo-cliente-${tipo}-nombre`).value = '';
       document.getElementById(`nuevo-cliente-${tipo}-nif`).value = '';
       document.getElementById(`nuevo-cliente-${tipo}-direccion`).value = '';
+      document.getElementById(`nuevo-cliente-${tipo}-poblacion`).value = '';
+      document.getElementById(`nuevo-cliente-${tipo}-cp`).value = '';
+      document.getElementById(`nuevo-cliente-${tipo}-provincia`).value = '';
 
       // Actualizar caché interna
       if (this._clientesActivos) {
