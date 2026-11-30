@@ -1,5 +1,5 @@
 // Service Worker — DeCA Manager
-const CACHE_NAME = 'deca-manager-v9';
+const CACHE_NAME = 'deca-manager-v10';
 const ASSETS = [
   '/',
   '/index.html',
@@ -13,7 +13,8 @@ const ASSETS = [
   '/js/flota.js',
   '/js/usuarios.js',
   '/manifest.json',
-  '/icons/icon.svg'
+  '/icons/icon.svg',
+  '/offline.html'
 ];
 
 // Install — precachear y activar inmediatamente
@@ -52,7 +53,10 @@ self.addEventListener('fetch', (e) => {
         return response;
       })
       .catch(() => caches.match(e.request).then(cached => {
-        return cached || new Response('Offline', { status: 503, statusText: 'Offline' });
+        if (cached) return cached;
+        // Para navegación (páginas), mostrar offline.html
+        if (e.request.mode === 'navigate') return caches.match('/offline.html');
+        return new Response('Offline', { status: 503, statusText: 'Offline' });
       }))
   );
 });
