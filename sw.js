@@ -1,5 +1,5 @@
 // Service Worker — DeCA Manager
-const CACHE_NAME = 'deca-manager-v7';
+const CACHE_NAME = 'deca-manager-v8';
 const ASSETS = [
   '/',
   '/index.html',
