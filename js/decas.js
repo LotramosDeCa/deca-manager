@@ -846,6 +846,10 @@ const Decas = {
       if (error) throw new Error(error.message);
       const data = Array.isArray(inserted) ? inserted[0] : inserted;
 
+      if (!data) {
+        console.warn('[DeCA] INSERT OK pero no devolvió datos');
+      }
+
       // Registrar en historial
       if (data) {
         sbInsert('deca_historial', {
@@ -866,6 +870,12 @@ const Decas = {
 
       // Enviar por email en segundo plano (no bloquea)
       if (data) this._enviarPorEmail(data);
+
+      // Auto-mostrar detalle de la DeCA recién creada
+      const nuevaDeca = this.list.find(d => d.referencia === referencia);
+      if (nuevaDeca) {
+        this.showDetail(nuevaDeca);
+      }
 
     } catch (err) {
       console.error('[DeCA] Error creando:', err);
@@ -915,9 +925,14 @@ const Decas = {
   },
 
   // ====== MOSTRAR QR EN PANTALLA (para Guardia Civil) ======
-  mostrarQR(decaId) {
-    const d = this.list.find(x => x.id === decaId);
-    if (!d) { showToast('DeCA no encontrada', 'error'); return; }
+  async mostrarQR(decaId) {
+    let d = this.list.find(x => x.id === decaId);
+    if (!d) {
+      // Fallback: cargar de la BD
+      const { data } = await sbSelect('decas', 'select=*&id=eq.' + decaId);
+      d = Array.isArray(data) ? data[0] : data;
+      if (!d) { showToast('DeCA no encontrada', 'error'); return; }
+    }
 
     const qrUrl = d.qr_code || `https://deca-manager.netlify.app/deca.html?ref=${d.referencia}`;
 
@@ -1674,13 +1689,16 @@ const Decas = {
 
   async _generarPDFConDatos(d) {
     try {
-      // Verificar que jsPDF esta disponible
+      // Verificar que jsPDF esta disponible (hasta 5 intentos)
       if (typeof window.jspdf === 'undefined') {
         showToast('Cargando generador de PDF...', 'info');
-        await new Promise(r => setTimeout(r, 1000));
+        for (let i = 0; i < 5; i++) {
+          await new Promise(r => setTimeout(r, 1000));
+          if (typeof window.jspdf !== 'undefined') break;
+        }
         if (typeof window.jspdf === 'undefined') {
-          showToast('Error: jsPDF no disponible', 'error');
-          return;
+          showToast('Error: jsPDF no disponible. Recarga la página.', 'error');
+          return null;
         }
       }
 
