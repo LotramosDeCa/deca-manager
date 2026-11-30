@@ -1,5 +1,5 @@
 // Service Worker — DeCA Manager
-const CACHE_NAME = 'deca-manager-v1';
+const CACHE_NAME = 'deca-manager-v5';
 const ASSETS = [
   '/',
   '/index.html',
@@ -7,12 +7,15 @@ const ASSETS = [
   '/js/supabase-config.js',
   '/js/auth.js',
   '/js/app.js',
+  '/js/decas.js',
+  '/js/clientes.js',
+  '/js/flota.js',
   '/js/usuarios.js',
   '/manifest.json',
   '/icons/icon.svg'
 ];
 
-// Install
+// Install — precachear y activar inmediatamente
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE_NAME)
@@ -21,7 +24,7 @@ self.addEventListener('install', (e) => {
   );
 });
 
-// Activate
+// Activate — borrar cachés antiguas y tomar control
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys().then(keys =>
@@ -39,8 +42,11 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     fetch(e.request)
       .then(response => {
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(e.request, clone));
+        // Solo cachear respuestas válidas
+        if (response.ok) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(e.request, clone));
+        }
         return response;
       })
       .catch(() => caches.match(e.request))
