@@ -161,6 +161,7 @@ const Clientes = {
       <button class="btn btn-secondary" onclick="closeModal()">Cerrar</button>
       <button class="btn btn-primary" onclick="Clientes.showForm('${c.id}')">Editar</button>
       <button class="btn ${c.activo ? 'btn-danger' : 'btn-success'} btn-sm" onclick="Clientes.toggleActive('${c.id}', ${!c.activo})">${c.activo ? 'Desactivar' : 'Activar'}</button>
+      <button class="btn btn-sm" onclick="Clientes.deleteCliente('${c.id}')" style="background:#dc2626; color:#fff; border:none;">Eliminar</button>
     `);
   },
 
@@ -316,6 +317,28 @@ const Clientes = {
 
         showToast(`${item.nombre} ${newState ? 'activado' : 'desactivado'}`);
         await this.loadClientes();
+      }
+    );
+  },
+
+  // ====== ELIMINAR CLIENTE ======
+  async deleteCliente(clienteId) {
+    closeModal();
+    const item = this.list.find(c => c.id === clienteId);
+    if (!item) return;
+
+    confirmAction(
+      `¿Seguro que quieres ELIMINAR permanentemente "${item.nombre}"? Esta acción no se puede deshacer.`,
+      async () => {
+        try {
+          const { error } = await sbDelete('clientes', 'id=eq.' + clienteId);
+          if (error) throw new Error(error.message);
+
+          showToast(`Cliente "${item.nombre}" eliminado`);
+          await this.loadClientes();
+        } catch (err) {
+          showToast('Error eliminando: ' + err.message, 'error');
+        }
       }
     );
   },
