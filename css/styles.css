@@ -269,7 +269,7 @@ body {
   padding: 12px 14px;
   border: 1.5px solid var(--border);
   border-radius: var(--radius-sm);
-  font-size: 15px;
+  font-size: 16px; /* >=16px evita auto-zoom en iOS */
   font-family: var(--font-body);
   color: var(--fg);
   background: var(--bg);
@@ -858,7 +858,7 @@ body {
   border: 1.5px solid var(--border);
   border-radius: var(--radius);
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: 16px; /* >=16px evita auto-zoom en iOS */
   color: var(--fg);
   background: var(--bg-card);
   outline: none;
@@ -901,7 +901,7 @@ body {
   border: none;
   background: transparent;
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: 16px; /* >=16px evita auto-zoom en iOS */
   outline: none;
 }
 .search-inline input::placeholder { color: var(--fg-muted); }
