@@ -644,6 +644,7 @@ const Decas = {
 
     document.getElementById('deca-form-submit').addEventListener('click', () => this.previsualizarDeca());
     this._setupMercanciaSelector();
+    this._setupAutocompleteMunicipios();
   },
 
   // ====== PREVISUALIZAR ANTES DE CREAR ======
@@ -1225,6 +1226,7 @@ const Decas = {
 
     document.getElementById('deca-form-submit').addEventListener('click', () => this.previsualizarEdicion(decaId));
     this._setupMercanciaSelector();
+    this._setupAutocompleteMunicipios();
   },
 
   // ====== PREVISUALIZAR CAMBIOS ANTES DE GUARDAR ======
@@ -1618,6 +1620,80 @@ const Decas = {
         }
       });
     }
+  },
+
+  // ====== AUTOCOMPLETE MUNICIPIOS ======
+  _setupAutocompleteMunicipios() {
+    if (typeof MUNICIPIOS === 'undefined') return;
+    const inputs = document.querySelectorAll('#deca-origen, #deca-destino');
+    inputs.forEach(input => {
+      // Wrap input in .ac-wrapper for positioning
+      const wrapper = document.createElement('div');
+      wrapper.className = 'ac-wrapper';
+      input.parentNode.insertBefore(wrapper, input);
+      wrapper.appendChild(input);
+
+      // Create dropdown list
+      const list = document.createElement('div');
+      list.className = 'ac-list';
+      wrapper.appendChild(list);
+
+      let activeIdx = -1;
+
+      const showSuggestions = (val) => {
+        list.innerHTML = '';
+        activeIdx = -1;
+        if (val.length < 2) { list.classList.remove('active'); return; }
+        const q = val.toLowerCase();
+        const matches = [];
+        for (let i = 0; i < MUNICIPIOS.length && matches.length < 8; i++) {
+          if (MUNICIPIOS[i].toLowerCase().includes(q)) matches.push(MUNICIPIOS[i]);
+        }
+        if (!matches.length) { list.classList.remove('active'); return; }
+        matches.forEach((m, idx) => {
+          const div = document.createElement('div');
+          div.className = 'ac-item';
+          // Highlight matching text
+          const li = m.toLowerCase();
+          const pos = li.indexOf(q);
+          div.innerHTML = m.substring(0, pos) + '<mark>' + m.substring(pos, pos + q.length) + '</mark>' + m.substring(pos + q.length);
+          div.addEventListener('mousedown', (e) => {
+            e.preventDefault(); // prevent blur before click registers
+            input.value = m;
+            list.classList.remove('active');
+          });
+          list.appendChild(div);
+        });
+        list.classList.add('active');
+      };
+
+      input.addEventListener('input', () => showSuggestions(input.value.trim()));
+      input.addEventListener('focus', () => { if (input.value.trim().length >= 2) showSuggestions(input.value.trim()); });
+      input.addEventListener('blur', () => { setTimeout(() => list.classList.remove('active'), 150); });
+
+      // Keyboard navigation
+      input.addEventListener('keydown', (e) => {
+        const items = list.querySelectorAll('.ac-item');
+        if (!items.length || !list.classList.contains('active')) return;
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          activeIdx = Math.min(activeIdx + 1, items.length - 1);
+          items.forEach((it, i) => it.classList.toggle('ac-active', i === activeIdx));
+          items[activeIdx].scrollIntoView({ block: 'nearest' });
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          activeIdx = Math.max(activeIdx - 1, 0);
+          items.forEach((it, i) => it.classList.toggle('ac-active', i === activeIdx));
+          items[activeIdx].scrollIntoView({ block: 'nearest' });
+        } else if (e.key === 'Enter' && activeIdx >= 0) {
+          e.preventDefault();
+          input.value = items[activeIdx].textContent;
+          list.classList.remove('active');
+        } else if (e.key === 'Escape') {
+          list.classList.remove('active');
+        }
+      });
+    });
   },
 
   // ====== HELPER: Guardar cliente rápido desde formulario DeCA ======
