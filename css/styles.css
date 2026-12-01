@@ -1400,6 +1400,48 @@ body {
   color: #fff;
 }
 
+/* ====== AUTOCOMPLETE MUNICIPIOS ====== */
+.ac-wrapper {
+  position: relative;
+}
+.ac-list {
+  position: absolute;
+  left: 0; right: 0;
+  top: 100%;
+  max-height: 200px;
+  overflow-y: auto;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 var(--radius) var(--radius);
+  box-shadow: var(--shadow-md);
+  z-index: 90;
+  display: none;
+  -webkit-overflow-scrolling: touch;
+}
+.ac-list.active {
+  display: block;
+}
+.ac-item {
+  padding: 10px 12px;
+  font-size: 15px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--border-light, #f0f0f0);
+}
+.ac-item:last-child {
+  border-bottom: none;
+}
+.ac-item:hover,
+.ac-item.ac-active {
+  background: var(--primary);
+  color: #fff;
+}
+.ac-item mark {
+  background: transparent;
+  color: inherit;
+  font-weight: 700;
+}
+
 /* ====== RESPONSIVE ====== */
 @media (min-width: 768px) {
   .modal {
