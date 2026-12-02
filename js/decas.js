@@ -439,7 +439,13 @@ const Decas = {
         </button>
         <button class="btn btn-secondary" style="color:var(--danger); border-color:var(--danger); justify-content:center;" onclick="Decas.cambiarEstado('${d.id}', 'anulado')">Anular</button>
         ` : `
-        <button class="btn btn-secondary" style="grid-column:1/-1; justify-content:center;" onclick="closeModal()">Cerrar</button>
+        ${d.estado === 'finalizado' ? `
+        <button class="btn btn-primary" style="background:#2563eb; justify-content:center;" onclick="Decas.repetirDeca('${d.id}')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          Repetir DeCA
+        </button>
+        ` : ''}
+        <button class="btn btn-secondary" style="${d.estado === 'finalizado' ? '' : 'grid-column:1/-1; '}justify-content:center;" onclick="closeModal()">Cerrar</button>
         `}
         <button class="btn btn-secondary" style="grid-column:1/-1; justify-content:center;" onclick="Decas.showTimeline('${d.id}')">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>
@@ -449,8 +455,27 @@ const Decas = {
     `);
   },
 
+  // ====== REPETIR DECA (solo finalizadas) ======
+  repetirDeca(id) {
+    const d = this.list.find(x => x.id === id);
+    if (!d) return;
+    closeModal();
+    this.showForm({
+      cargador_id: d.cargador_id,
+      destinatario_id: d.destinatario_id,
+      origen: d.origen,
+      destino: d.destino,
+      descripcion_mercancia: d.descripcion_mercancia,
+      cantidad: d.cantidad,
+      unidad: d.unidad,
+      vehiculo_id: d.vehiculo_id,
+      remolque_id: d.remolque_id,
+      conductor_id: d.conductor_id,
+    });
+  },
+
   // ====== FORMULARIO CREAR DECA ======
-  async showForm() {
+  async showForm(prefill) {
     closeModal();
 
     // Cargar vehículos, remolques, conductores y clientes en paralelo
@@ -645,6 +670,20 @@ const Decas = {
     document.getElementById('deca-form-submit').addEventListener('click', () => this.previsualizarDeca());
     this._setupMercanciaSelector();
     this._setupAutocompleteMunicipios();
+
+    // Pre-rellenar si viene de "Repetir DeCA"
+    if (prefill) {
+      if (prefill.cargador_id) document.getElementById('deca-cargador').value = prefill.cargador_id;
+      if (prefill.destinatario_id) document.getElementById('deca-destinatario').value = prefill.destinatario_id;
+      if (prefill.origen) document.getElementById('deca-origen').value = prefill.origen;
+      if (prefill.destino) document.getElementById('deca-destino').value = prefill.destino;
+      if (prefill.descripcion_mercancia) document.getElementById('deca-mercancia').value = prefill.descripcion_mercancia;
+      if (prefill.cantidad) document.getElementById('deca-cantidad').value = prefill.cantidad;
+      if (prefill.unidad) document.getElementById('deca-unidad').value = prefill.unidad;
+      if (prefill.conductor_id) document.getElementById('deca-conductor').value = prefill.conductor_id;
+      if (prefill.vehiculo_id) document.getElementById('deca-vehiculo').value = prefill.vehiculo_id;
+      if (prefill.remolque_id) document.getElementById('deca-remolque').value = prefill.remolque_id;
+    }
   },
 
   // ====== PREVISUALIZAR ANTES DE CREAR ======
