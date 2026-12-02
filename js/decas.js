@@ -677,7 +677,17 @@ const Decas = {
       if (prefill.destinatario_id) document.getElementById('deca-destinatario').value = prefill.destinatario_id;
       if (prefill.origen) document.getElementById('deca-origen').value = prefill.origen;
       if (prefill.destino) document.getElementById('deca-destino').value = prefill.destino;
-      if (prefill.descripcion_mercancia) document.getElementById('deca-mercancia').value = prefill.descripcion_mercancia;
+      if (prefill.descripcion_mercancia) {
+        const selMerc = document.getElementById('deca-mercancia');
+        // Si la mercancía no existe como opción, añadirla
+        if (!Array.from(selMerc.options).some(o => o.value === prefill.descripcion_mercancia)) {
+          const opt = document.createElement('option');
+          opt.value = prefill.descripcion_mercancia;
+          opt.textContent = prefill.descripcion_mercancia;
+          selMerc.insertBefore(opt, selMerc.querySelector('option[value="__nueva__"]'));
+        }
+        selMerc.value = prefill.descripcion_mercancia;
+      }
       if (prefill.cantidad) document.getElementById('deca-cantidad').value = prefill.cantidad;
       if (prefill.unidad) document.getElementById('deca-unidad').value = prefill.unidad;
       if (prefill.conductor_id) document.getElementById('deca-conductor').value = prefill.conductor_id;
