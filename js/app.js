@@ -137,9 +137,20 @@ const App = {
       btn.querySelector('.btn-spinner').hidden = false;
 
       try {
-        // Cambiar contraseña en Supabase Auth
-        const { error } = await supabase.auth.updateUser({ password: pass1 });
-        if (error) throw new Error(error.message);
+        // Cambiar contraseña via fetch directo (evita Tracking Prevention)
+        const authRes = await fetch(SUPABASE_URL + '/auth/v1/user', {
+          method: 'PUT',
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': 'Bearer ' + sbToken(),
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ password: pass1 })
+        });
+        if (!authRes.ok) {
+          const authErr = await authRes.json().catch(() => ({}));
+          throw new Error(authErr.message || authErr.msg || 'Error al cambiar contraseña');
+        }
 
         // Quitar el flag debe_cambiar_password
         const { error: profileErr } = await sbUpdate('profiles',
